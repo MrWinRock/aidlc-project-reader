@@ -1,0 +1,328 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-11-26T07:23:42Z",
+  "title": "Design System: AI-DLC Project Reader",
+  "extensions": {
+    "colorMeta": {
+      "accent": {
+        "role": "primary",
+        "displayName": "Lavender",
+        "tonalRamp": [
+          "oklch(15% 0.039 297.5)",
+          "oklch(27% 0.062 297.5)",
+          "oklch(39% 0.086 297.5)",
+          "oklch(50% 0.108 297.5)",
+          "oklch(61% 0.115 297.5)",
+          "oklch(72% 0.103 297.5)",
+          "oklch(84% 0.074 297.5)",
+          "oklch(95% 0.034 297.5)"
+        ]
+      },
+      "amber": {
+        "role": "secondary",
+        "displayName": "Approval amber",
+        "tonalRamp": [
+          "oklch(15% 0.040 73.6)",
+          "oklch(27% 0.064 73.6)",
+          "oklch(39% 0.088 73.6)",
+          "oklch(50% 0.112 73.6)",
+          "oklch(61% 0.119 73.6)",
+          "oklch(72% 0.107 73.6)",
+          "oklch(84% 0.076 73.6)",
+          "oklch(95% 0.035 73.6)"
+        ]
+      },
+      "green": {
+        "role": "secondary",
+        "displayName": "Verified mint",
+        "tonalRamp": [
+          "oklch(15% 0.038 162.8)",
+          "oklch(27% 0.061 162.8)",
+          "oklch(39% 0.084 162.8)",
+          "oklch(50% 0.106 162.8)",
+          "oklch(61% 0.113 162.8)",
+          "oklch(72% 0.102 162.8)",
+          "oklch(84% 0.073 162.8)",
+          "oklch(95% 0.034 162.8)"
+        ]
+      },
+      "red": {
+        "role": "secondary",
+        "displayName": "Revision rose",
+        "tonalRamp": [
+          "oklch(15% 0.044 9.0)",
+          "oklch(27% 0.070 9.0)",
+          "oklch(39% 0.096 9.0)",
+          "oklch(50% 0.121 9.0)",
+          "oklch(61% 0.129 9.0)",
+          "oklch(72% 0.115 9.0)",
+          "oklch(84% 0.083 9.0)",
+          "oklch(95% 0.038 9.0)"
+        ]
+      },
+      "canvas": {
+        "role": "neutral",
+        "displayName": "Graphite canvas",
+        "tonalRamp": [
+          "oklch(15% 0.003 285.7)",
+          "oklch(27% 0.005 285.7)",
+          "oklch(39% 0.007 285.7)",
+          "oklch(50% 0.009 285.7)",
+          "oklch(61% 0.009 285.7)",
+          "oklch(72% 0.008 285.7)",
+          "oklch(84% 0.006 285.7)",
+          "oklch(95% 0.003 285.7)"
+        ]
+      },
+      "chrome": {
+        "role": "neutral",
+        "displayName": "Graphite chrome",
+        "tonalRamp": [
+          "oklch(15% 0.005 285.6)",
+          "oklch(27% 0.007 285.6)",
+          "oklch(39% 0.010 285.6)",
+          "oklch(50% 0.012 285.6)",
+          "oklch(61% 0.013 285.6)",
+          "oklch(72% 0.012 285.6)",
+          "oklch(84% 0.009 285.6)",
+          "oklch(95% 0.004 285.6)"
+        ]
+      },
+      "panel": {
+        "role": "neutral",
+        "displayName": "Graphite panel",
+        "tonalRamp": [
+          "oklch(15% 0.007 285.3)",
+          "oklch(27% 0.011 285.3)",
+          "oklch(39% 0.014 285.3)",
+          "oklch(50% 0.018 285.3)",
+          "oklch(61% 0.019 285.3)",
+          "oklch(72% 0.017 285.3)",
+          "oklch(84% 0.012 285.3)",
+          "oklch(95% 0.006 285.3)"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Cool ink",
+        "tonalRamp": [
+          "oklch(15% 0.004 297.6)",
+          "oklch(27% 0.007 297.6)",
+          "oklch(39% 0.010 297.6)",
+          "oklch(50% 0.012 297.6)",
+          "oklch(61% 0.013 297.6)",
+          "oklch(72% 0.012 297.6)",
+          "oklch(84% 0.008 297.6)",
+          "oklch(95% 0.004 297.6)"
+        ]
+      },
+      "strong-ink": {
+        "role": "neutral",
+        "displayName": "Strong ink",
+        "tonalRamp": [
+          "oklch(15% 0.000 0.0)",
+          "oklch(27% 0.000 0.0)",
+          "oklch(39% 0.000 0.0)",
+          "oklch(50% 0.000 0.0)",
+          "oklch(61% 0.000 0.0)",
+          "oklch(72% 0.000 0.0)",
+          "oklch(84% 0.000 0.0)",
+          "oklch(95% 0.000 0.0)"
+        ]
+      },
+      "muted": {
+        "role": "neutral",
+        "displayName": "Muted lavender-gray",
+        "tonalRamp": [
+          "oklch(15% 0.011 295.4)",
+          "oklch(27% 0.017 295.4)",
+          "oklch(39% 0.024 295.4)",
+          "oklch(50% 0.030 295.4)",
+          "oklch(61% 0.032 295.4)",
+          "oklch(72% 0.029 295.4)",
+          "oklch(84% 0.020 295.4)",
+          "oklch(95% 0.009 295.4)"
+        ]
+      },
+      "rule": {
+        "role": "neutral",
+        "displayName": "Graphite rule",
+        "tonalRamp": [
+          "oklch(15% 0.007 293.9)",
+          "oklch(27% 0.012 293.9)",
+          "oklch(39% 0.016 293.9)",
+          "oklch(50% 0.021 293.9)",
+          "oklch(61% 0.022 293.9)",
+          "oklch(72% 0.020 293.9)",
+          "oklch(84% 0.014 293.9)",
+          "oklch(95% 0.007 293.9)"
+        ]
+      },
+      "hover": {
+        "role": "neutral",
+        "displayName": "Hover violet",
+        "tonalRamp": [
+          "oklch(15% 0.012 300.8)",
+          "oklch(27% 0.020 300.8)",
+          "oklch(39% 0.027 300.8)",
+          "oklch(50% 0.034 300.8)",
+          "oklch(61% 0.036 300.8)",
+          "oklch(72% 0.033 300.8)",
+          "oklch(84% 0.023 300.8)",
+          "oklch(95% 0.011 300.8)"
+        ]
+      },
+      "selection": {
+        "role": "neutral",
+        "displayName": "Selection violet",
+        "tonalRamp": [
+          "oklch(15% 0.029 299.3)",
+          "oklch(27% 0.046 299.3)",
+          "oklch(39% 0.064 299.3)",
+          "oklch(50% 0.080 299.3)",
+          "oklch(61% 0.085 299.3)",
+          "oklch(72% 0.077 299.3)",
+          "oklch(84% 0.055 299.3)",
+          "oklch(95% 0.025 299.3)"
+        ]
+      },
+      "control-border": {
+        "role": "neutral",
+        "displayName": "Control border",
+        "tonalRamp": [
+          "oklch(15% 0.016 304.4)",
+          "oklch(27% 0.026 304.4)",
+          "oklch(39% 0.036 304.4)",
+          "oklch(50% 0.046 304.4)",
+          "oklch(61% 0.049 304.4)",
+          "oklch(72% 0.044 304.4)",
+          "oklch(84% 0.031 304.4)",
+          "oklch(95% 0.014 304.4)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Project name in Activity."
+      },
+      "workflow-title": {
+        "displayName": "Workflow title",
+        "purpose": "Project name in Workflow."
+      },
+      "headline": {
+        "displayName": "Stage headline",
+        "purpose": "Current or last recorded stage."
+      },
+      "heading": {
+        "displayName": "Heading",
+        "purpose": "Default egui headings, including missing or unavailable records."
+      },
+      "title": {
+        "displayName": "Section title",
+        "purpose": "Workflow section headings."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "General reader text."
+      },
+      "control": {
+        "displayName": "Control",
+        "purpose": "Project tabs, standard buttons, and phase selectors."
+      },
+      "label": {
+        "displayName": "State label",
+        "purpose": "Written stage and phase status."
+      },
+      "timestamp": {
+        "displayName": "Timestamp",
+        "purpose": "Monospaced UTC time on activity entries."
+      }
+    },
+    "shadows": [
+      {
+        "name": "egui-popup",
+        "value": "6px 10px 8px 0 rgba(0, 0, 0, 0.376)",
+        "purpose": "Inherited dark egui shadow for menus, in logical points."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "workflow-split",
+        "value": "860px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Button",
+      "kind": "button",
+      "refersTo": "button",
+      "description": "Standard toolbar and workspace action.",
+      "html": "<button class=\"ds-button\" type=\"button\">Refresh</button>",
+      "css": ".ds-button { cursor: pointer; font: 14px \"Inter\", \"Ubuntu Light\", \"Noto Sans Thai\", sans-serif; color: #efedf5; background: #282831; border: 1px solid #817690; border-radius: 2px; padding: 5px 10px; } .ds-button:hover { background: #363041; border-color: #cebaff; border-radius: 3px; } .ds-button:focus-visible, .ds-button:active { background: #453660; border-color: #cebaff; border-radius: 2px; }"
+    },
+    {
+      "name": "Search field",
+      "kind": "input",
+      "refersTo": "text-field",
+      "description": "Search enters the canvas with a muted hint and an accent focus stroke.",
+      "html": "<input class=\"ds-search\" type=\"search\" aria-label=\"Search activity\" placeholder=\"Search activity…\">",
+      "css": ".ds-search { font: 15px \"Inter\", \"Ubuntu Light\", \"Noto Sans Thai\", sans-serif; background: #18181c; color: #efedf5; border: 1px solid #817690; border-radius: 2px; padding: 2px 4px; } .ds-search::placeholder { color: #bbb7ca; } .ds-search:hover, .ds-search:focus-visible { border-color: #cebaff; outline: 0; } .ds-search::selection { background: #453660; color: #efedf5; }"
+    },
+    {
+      "name": "Project tabs",
+      "kind": "nav",
+      "refersTo": "project-tab-selected",
+      "description": "Selects a project view from the toolbar.",
+      "html": "<nav class=\"ds-tabs\" aria-label=\"Project views\"><button class=\"ds-tab\" type=\"button\" aria-pressed=\"true\">Workflow</button><button class=\"ds-tab\" type=\"button\" aria-pressed=\"false\">Activity</button></nav>",
+      "css": ".ds-tabs { background: #212127; display: flex; gap: 8px; padding: 7px 18px; } .ds-tab { cursor: pointer; font: 14px \"Inter\", \"Ubuntu Light\", \"Noto Sans Thai\", sans-serif; color: #efedf5; background: transparent; border: 1px solid transparent; border-radius: 2px; padding: 5px 10px; } .ds-tab:hover { background: #363041; border-color: #cebaff; border-radius: 3px; } .ds-tab:focus-visible, .ds-tab:active { background: #453660; border-color: #cebaff; border-radius: 2px; } .ds-tab[aria-pressed='true'] { background: #453660; }"
+    },
+    {
+      "name": "Lifecycle phase",
+      "kind": "nav",
+      "refersTo": "phase-selector",
+      "description": "The inspected phase has a selection fill and the recorded current phase has an accent rule.",
+      "html": "<div class=\"ds-phase\"><button class=\"ds-phase-button\" type=\"button\" aria-pressed=\"true\">Construction</button><span class=\"ds-phase-state\">Active</span></div>",
+      "css": ".ds-phase-button { cursor: pointer; font: 14px \"Inter\", \"Ubuntu Light\", \"Noto Sans Thai\", sans-serif; color: #efedf5; background: transparent; border: 1px solid transparent; border-radius: 2px; padding: 5px 10px; } .ds-phase-button:hover { background: #363041; border-color: #cebaff; border-radius: 3px; } .ds-phase-button:focus-visible, .ds-phase-button:active { background: #453660; border-color: #cebaff; border-radius: 2px; } .ds-phase { border-bottom: 2px solid #cebaff; } .ds-phase-button { display: block; width: 100%; height: 27px; padding-block: 0; } .ds-phase-button[aria-pressed='true'] { background: #453660; } .ds-phase-state { display: block; font: 12px \"Inter\", \"Ubuntu Light\", \"Noto Sans Thai\", sans-serif; color: #cebaff; margin: 6px 0; }"
+    },
+    {
+      "name": "Current stage pane",
+      "kind": "card",
+      "refersTo": "stage-pane",
+      "description": "A ruled panel gives the recorded stage visual priority.",
+      "html": "<section class=\"ds-stage-pane\"><div class=\"ds-stage-caption\">Current stage</div><h3 class=\"ds-stage-title\">Code generation</h3><div>Construction</div></section>",
+      "css": ".ds-stage-pane { font: 15px \"Inter\", \"Ubuntu Light\", \"Noto Sans Thai\", sans-serif; color: #efedf5; background: #282831; border: 1px solid #45434e; border-radius: 7px; padding: 12px 15px; } .ds-stage-caption, .ds-stage-title { color: #ffffff; } .ds-stage-title { font: 29px \"Inter\", \"Ubuntu Light\", \"Noto Sans Thai\", sans-serif; margin: 6px 0; }"
+    },
+    {
+      "name": "Pending approvals pane",
+      "kind": "card",
+      "refersTo": "record-pane",
+      "description": "An amber label identifies a pending stage or unit approval.",
+      "html": "<section class=\"ds-approval-pane\"><h3 class=\"ds-approval-title\">Pending approvals</h3><span class=\"ds-approval-state\">Stage · Code generation</span></section>",
+      "css": ".ds-approval-pane { font: 15px \"Inter\", \"Ubuntu Light\", \"Noto Sans Thai\", sans-serif; color: #efedf5; background: #212127; border: 1px solid #45434e; border-radius: 7px; padding: 12px 15px; } .ds-approval-title { font: 17px \"Inter\", \"Ubuntu Light\", \"Noto Sans Thai\", sans-serif; color: #ffffff; margin: 0 0 6px; } .ds-approval-state { color: #ffcd8b; }"
+    },
+    {
+      "name": "Activity metric",
+      "kind": "card",
+      "refersTo": "activity-metric",
+      "description": "A compact panel pairs a recorded count with its label.",
+      "html": "<div class=\"ds-metric\"><div class=\"ds-metric-value\">24</div>Git commits</div>",
+      "css": ".ds-metric { font: 15px \"Inter\", \"Ubuntu Light\", \"Noto Sans Thai\", sans-serif; background: #282831; color: #efedf5; min-width: 110px; padding: 8px 13px; border-radius: 5px; } .ds-metric-value { font: 22px \"Inter\", \"Ubuntu Light\", \"Noto Sans Thai\", sans-serif; color: #ffffff; margin-bottom: 6px; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "Revision Sheet",
+    "overview": "Engineering revision sheets give the reader its graphite work surface, compact type, and ruled records. Project and stage names carry the strongest hierarchy. Small labels preserve the context around recorded status and lead to the underlying evidence.",
+    "keyCharacteristics": [
+      "Graphite surfaces and thin rules define groups of records.",
+      "Lavender marks interaction, selection, and current workflow state.",
+      "Monospaced identifiers and UTC timestamps distinguish recorded values from surrounding prose."
+    ],
+    "dos": [
+      "Do pair every workflow status tint with a written state.",
+      "Do preserve the order of paired panes when stacking.",
+      "Do keep actions for recorded evidence beside the related summary."
+    ]
+  }
+}
