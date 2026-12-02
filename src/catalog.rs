@@ -21,7 +21,7 @@ impl Format {
         match path.extension()?.to_str()?.to_ascii_lowercase().as_str() {
             "md" | "markdown" => Some(Self::Markdown),
             "json" => Some(Self::Json),
-            "txt" => Some(Self::Text),
+            "txt" | "log" => Some(Self::Text),
             _ => None,
         }
     }
@@ -48,6 +48,17 @@ pub struct Intent {
     pub status: Option<String>,
     pub active: bool,
     pub documents: Vec<Document>,
+}
+
+impl Intent {
+    pub fn state_path(&self, space: &Space) -> PathBuf {
+        let file = if space.path == Path::new("dlc") {
+            "state.json"
+        } else {
+            "aidlc-state.md"
+        };
+        space.path.join("intents").join(&self.id).join(file)
+    }
 }
 
 #[derive(Debug)]
@@ -83,10 +94,12 @@ impl Catalog {
         let legacy = Path::new("aidlc-docs");
         let has_spaces = directory_exists(&root, storage)?;
         let has_legacy = directory_exists(&root, legacy)?;
-        if !has_spaces && !has_legacy {
+        let dlc = Path::new("dlc");
+        let has_dlc = directory_exists(&root, dlc)?;
+        if !has_spaces && !has_legacy && !has_dlc {
             return Err(io::Error::new(
                 io::ErrorKind::NotFound,
-                "Choose a project folder containing aidlc/spaces or aidlc-docs.",
+                "Choose a project folder containing aidlc/spaces, dlc, or aidlc-docs.",
             ));
         }
 
@@ -100,6 +113,9 @@ impl Catalog {
             }
         }
 
+        if has_dlc {
+            spaces.push(scan_space(&root, dlc.to_owned(), None)?);
+        }
         Ok(Self {
             legacy: documents_under(&root, legacy)?,
             root,
@@ -134,7 +150,8 @@ impl Catalog {
         let space = self
             .spaces
             .iter()
-            .find(|space| space.active)
+            .find(|space| space.active && space.intents.iter().any(|intent| intent.active))
+            .or_else(|| self.spaces.iter().find(|space| space.active))
             .or_else(|| self.spaces.first());
         if let Some(space) = space {
             let intent = space
@@ -151,7 +168,7 @@ impl Catalog {
                 return intent
                     .documents
                     .iter()
-                    .find(|document| document.path.ends_with("aidlc-state.md"))
+                    .find(|document| document.path == intent.state_path(space))
                     .or_else(|| intent.documents.first());
             }
             if let Some(memory) = space
@@ -194,7 +211,13 @@ impl Catalog {
 fn scan_space(root: &Path, path: PathBuf, active_space: Option<&str>) -> io::Result<Space> {
     let name = filename(&path);
     let records = path.join("intents");
-    let active_intent = read_optional(root, &records.join("active-intent"));
+    let team_dlc = path == Path::new("dlc");
+    let active_path = if team_dlc {
+        path.join(".local/active-intent")
+    } else {
+        records.join("active-intent")
+    };
+    let active_intent = read_optional(root, &active_path);
     let registry: BTreeMap<_, _> = read_optional(root, &records.join("intents.json"))
         .and_then(|text| serde_json::from_str::<Vec<RegistryEntry>>(&text).ok())
         .unwrap_or_default()
@@ -209,10 +232,20 @@ fn scan_space(root: &Path, path: PathBuf, active_space: Option<&str>) -> io::Res
         }
         let id = filename(&record);
         let entry = registry.get(&id);
-        let slug = entry.and_then(|entry| entry.slug.as_deref());
+        let state: Option<serde_json::Value> = if team_dlc {
+            read_optional(root, &record.join("state.json"))
+                .and_then(|text| serde_json::from_str(&text).ok())
+        } else {
+            None
+        };
+        let slug = entry
+            .and_then(|entry| entry.slug.as_deref())
+            .or_else(|| state.as_ref()?["label"].as_str());
         intents.push(Intent {
             name: slug.unwrap_or(&id).to_owned(),
-            status: entry.and_then(|entry| entry.status.clone()),
+            status: entry
+                .and_then(|entry| entry.status.clone())
+                .or_else(|| Some(state.as_ref()?["status"].as_str()?.to_owned())),
             active: active_intent
                 .as_deref()
                 .map(str::trim)
@@ -224,7 +257,11 @@ fn scan_space(root: &Path, path: PathBuf, active_space: Option<&str>) -> io::Res
     intents.reverse();
 
     Ok(Space {
-        active: active_space.map(str::trim) == Some(&name),
+        active: if team_dlc {
+            intents.iter().any(|intent| intent.active)
+        } else {
+            active_space.map(str::trim) == Some(&name)
+        },
         memory: documents_under(root, &path.join("memory"))?,
         code_knowledge: documents_under(root, &path.join("codekb"))?,
         audit: documents_under(root, &path.join("audit"))?,

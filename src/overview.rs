@@ -125,11 +125,7 @@ impl Overview {
                                                                 .unwrap_or("Status unrecorded"),
                                                             active
                                                         ));
-                                                        let state = space
-                                                            .path
-                                                            .join("intents")
-                                                            .join(&intent.id)
-                                                            .join("aidlc-state.md");
+                                                        let state = intent.state_path(space);
                                                         if catalog.find(&state).is_some()
                                                             && ui
                                                                 .small_button("View workflow state")

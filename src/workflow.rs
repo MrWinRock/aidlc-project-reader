@@ -306,17 +306,23 @@ impl Workflow {
         for space in &catalog.spaces {
             for intent in &space.intents {
                 let root = space.path.join("intents").join(&intent.id);
-                let state_file = catalog.find(&root.join("aidlc-state.md"));
+                let state_file = catalog.find(&intent.state_path(space));
                 workflows.push(Self {
                     name: intent.name.clone(),
                     space: Some(space.name.clone()),
-                    root,
+                    root: root.clone(),
                     active: intent.active && (space.active || catalog.spaces.len() == 1),
                     registry_status: intent.status.clone(),
                     state_document: state_file.map(|doc| doc.path.clone()),
                     state: state_file
                         .and_then(|doc| catalog.read(doc).ok())
-                        .map(|text| WorkflowState::parse(&text)),
+                        .and_then(|text| {
+                            if space.path == Path::new("dlc") {
+                                parse_dlc(catalog, &root, &text)
+                            } else {
+                                Some(WorkflowState::parse(&text))
+                            }
+                        }),
                 });
             }
         }
@@ -356,4 +362,155 @@ impl Workflow {
             })
         })
     }
+}
+
+fn dlc_stage_state(record: &serde_json::Value) -> Option<StageState> {
+    match record["status"].as_str()? {
+        "pending" => Some(StageState::NotStarted),
+        "active" if record["revisions"].as_u64().unwrap_or(0) > 0 => Some(StageState::Revising),
+        "active" => Some(StageState::InProgress),
+        "awaiting-approval" => Some(StageState::AwaitingApproval),
+        "approved" => Some(StageState::Completed),
+        "skipped" => Some(StageState::Skipped),
+        _ => None,
+    }
+}
+
+fn dlc_phase(stage: &str) -> Option<Phase> {
+    match stage {
+        "intent-capture" | "feasibility" | "scope-definition" | "mockups" | "approval-handoff" => {
+            Some(Phase::Ideation)
+        }
+        "reverse-engineering"
+        | "practices-discovery"
+        | "requirements"
+        | "user-stories"
+        | "domain-design"
+        | "units"
+        | "contracts"
+        | "delivery-planning" => Some(Phase::Inception),
+        "functional-design" | "nfr" | "infra-design" | "code-generation" | "build-and-test"
+        | "ci-pipeline" => Some(Phase::Construction),
+        "deployment-plan"
+        | "deployment-execution"
+        | "observability"
+        | "incident-response"
+        | "feedback" => Some(Phase::Operation),
+        _ => None,
+    }
+}
+
+fn unit_stage(units: &[Unit], id: &str) -> StageState {
+    let states: Vec<_> = units
+        .iter()
+        .map(|unit| {
+            unit.checks
+                .iter()
+                .find(|(key, _)| key == id)
+                .map_or(StageState::NotStarted, |(_, state)| *state)
+        })
+        .collect();
+    for priority in [
+        StageState::AwaitingApproval,
+        StageState::Revising,
+        StageState::InProgress,
+    ] {
+        if states.contains(&priority) {
+            return priority;
+        }
+    }
+    if states.is_empty() || states.iter().all(|state| *state == StageState::NotStarted) {
+        StageState::NotStarted
+    } else if states.contains(&StageState::NotStarted) {
+        StageState::InProgress
+    } else if states.iter().all(|state| *state == StageState::Skipped) {
+        StageState::Skipped
+    } else {
+        StageState::Completed
+    }
+}
+
+fn parse_dlc(catalog: &Catalog, root: &Path, text: &str) -> Option<WorkflowState> {
+    let record: serde_json::Value = serde_json::from_str(text).ok()?;
+    let plan = record["plan"].as_array()?;
+    let mut state = WorkflowState::default();
+    state.status = record["status"].as_str().map(|status| {
+        if status == "complete" {
+            "Completed"
+        } else {
+            status
+        }
+        .to_owned()
+    });
+    for (key, label) in [
+        ("profile", "Workflow Profile"),
+        ("depth", "Depth"),
+        ("test_strategy", "Test Strategy"),
+        ("project_type", "Project Type"),
+        ("review", "Review"),
+    ] {
+        if let Some(value) = record[key].as_str() {
+            state.settings.insert(label.to_owned(), value.to_owned());
+        }
+    }
+    if let Some(gates) = record["phase_gates"].as_object() {
+        for (name, gate) in gates {
+            if let (Some(phase), Some(value)) = (Phase::parse(name), gate.as_str()) {
+                state.phases.insert(phase, value.to_owned());
+            }
+        }
+    }
+    let mut unit_ids: Vec<_> = record["units"]["order"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|unit| unit.as_str())
+        .collect();
+    if unit_ids.is_empty() && !plan.iter().any(|stage| stage.as_str() == Some("units")) {
+        unit_ids.push("main");
+    }
+    for id in unit_ids {
+        let mut unit = Unit {
+            id: id.to_owned(),
+            owner: None,
+            checks: Vec::new(),
+        };
+        if Path::new(id).file_name().and_then(|name| name.to_str()) == Some(id)
+            && let Some(doc) = catalog.find(&root.join("construction").join(id).join("unit.json"))
+            && let Ok(text) = catalog.read(doc)
+            && let Ok(data) = serde_json::from_str::<serde_json::Value>(&text)
+        {
+            unit.owner = data["owner"].as_str().and_then(recorded_value);
+            for stage in plan.iter().filter_map(|item| item.as_str()) {
+                if let Some(check) = dlc_stage_state(&data["stages"][stage]) {
+                    unit.checks.push((stage.to_owned(), check));
+                }
+            }
+            if let Some(check) = dlc_stage_state(&data["checkpoint"]) {
+                unit.checks.push(("gate".to_owned(), check));
+            }
+        }
+        state.units.push(unit);
+    }
+    for id in plan.iter().filter_map(|id| id.as_str()) {
+        if let Some(phase) = dlc_phase(id) {
+            let progress = dlc_stage_state(&record["stages"][id])
+                .unwrap_or_else(|| unit_stage(&state.units, id));
+            state.stages.push(Stage {
+                id: id.to_owned(),
+                phase,
+                state: progress,
+            });
+        }
+    }
+    let mut remaining = state
+        .stages
+        .iter()
+        .filter(|stage| !matches!(stage.state, StageState::Skipped | StageState::Completed));
+    if let Some(current) = remaining.next() {
+        state.current_phase = Some(current.phase);
+        state.current_stage = Some(current.id.clone());
+        state.next_stage = remaining.next().map(|stage| stage.id.clone());
+    }
+    Some(state)
 }

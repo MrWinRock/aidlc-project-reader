@@ -393,7 +393,7 @@ impl ReaderApp {
                         if self.settings.folders.is_empty() {
                             ui.label(RichText::new("Open an AI-DLC project").size(30.0).strong());
                             ui.add_space(6.0);
-                            ui.weak("Choose a folder that contains aidlc or aidlc-docs.");
+                            ui.weak("Choose a folder that contains aidlc, dlc, or aidlc-docs.");
                             ui.add_space(14.0);
                             if ui.button("Add project").with_pointer().clicked() {
                                 self.pick_folder();

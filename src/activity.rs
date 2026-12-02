@@ -216,6 +216,7 @@ fn audit_entries(
             stage: field("Stage").or_else(|| field("Phase")).map(str::to_owned),
             detail: file
                 .or_else(|| field("Unit"))
+                .or_else(|| field("Note"))
                 .or_else(|| {
                     (event == "LEGACY_ACTIVITY")
                         .then(|| field("Context"))
@@ -242,6 +243,26 @@ fn audit_entries(
             } else {
                 "~~~"
             });
+        } else if document.path.starts_with("dlc")
+            && let Some(row) = trimmed.strip_prefix('|')
+        {
+            let cells: Vec<_> = row
+                .trim_end()
+                .trim_end_matches('|')
+                .splitn(6, '|')
+                .map(str::trim)
+                .collect();
+            if let [date, event, stage, unit, actor, note] = cells.as_slice() {
+                let record = BTreeMap::from([
+                    ("Timestamp", *date),
+                    ("Event", *event),
+                    ("Stage", *stage),
+                    ("Unit", *unit),
+                    ("Actor", *actor),
+                    ("Note", *note),
+                ]);
+                finish("", &record);
+            }
         } else if let Some(heading) = line.strip_prefix("## ") {
             finish(title, &fields);
             fields.clear();
@@ -269,6 +290,7 @@ fn event_action(event: &str) -> Action {
     if event.starts_with("ARTIFACT_") || event.starts_with("DOCUMENT_") {
         Action::Artifact
     } else if event.starts_with("GATE_")
+        || event.starts_with("CHECKPOINT_")
         || event.starts_with("DECISION_")
         || event.starts_with("PLAN_APPROVAL_")
         || event.ends_with("_RECORDED")
@@ -281,6 +303,7 @@ fn event_action(event: &str) -> Action {
     } else if event == "LEGACY_ACTIVITY"
         || [
             "WORKFLOW_",
+            "INTENT_",
             "PHASE_",
             "STAGE_",
             "UNIT_",
