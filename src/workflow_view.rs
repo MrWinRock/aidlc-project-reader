@@ -8,8 +8,13 @@ use eframe::egui::{self, Align, Color32, Frame, Layout, Margin, RichText, Scroll
 
 use crate::{
     navigation::{artifact_path, document_title},
-    theme::{ACCENT, AMBER, CANVAS, CHROME, ClickableResponse, GREEN, MUTED, PANEL, RED, RULE},
+    theme::{
+        ACCENT, AMBER, CANVAS, CHROME, ClickableResponse, GREEN, MUTED, PANEL, RED, RULE,
+        table_header,
+    },
 };
+
+use egui_extras::{Column, TableBuilder};
 
 #[derive(Default)]
 pub struct WorkflowView {
@@ -29,8 +34,8 @@ impl WorkflowView {
         let mut destination = None;
         egui::CentralPanel::default().frame(Frame::new().fill(CANVAS)).show(context, |ui| {
             ScrollArea::vertical().id_salt(("workflow", catalog.root())).auto_shrink([false; 2]).show(ui, |ui| {
-                Frame::new().inner_margin(Margin::symmetric(26, 20)).show(ui, |ui| {
-                    ui.label(RichText::new(project).size(28.0).strong());
+                Frame::new().inner_margin(Margin::symmetric(18, 12)).show(ui, |ui| {
+                    ui.label(RichText::new(format!("{project} / Workflow")).size(22.0).strong());
                     let workflow = workflows.iter().find(|item| self.intent.as_ref() == Some(&item.root))
                         .or_else(|| workflows.iter().find(|item| item.active)).or_else(|| workflows.first());
                     let Some(workflow) = workflow else {
@@ -55,6 +60,9 @@ impl WorkflowView {
                                 }
                             }
                         }).response.with_pointer();
+                        if let Some(state) = &workflow.state {
+                            ui.label(RichText::new(format!("Units: {}", state.units.len())).monospace().strong().color(ACCENT));
+                        }
                         if let Some(status) = &workflow.registry_status {
                             ui.label(RichText::new(status).small().monospace().weak());
                         }
@@ -86,9 +94,9 @@ impl WorkflowView {
                     phase_strip(ui, state, phase, &mut self.phase);
                     ui.add_space(16.0);
 
-                    let (stage_link, detail_link) = split(ui, 0.63,
-                        |ui| stage_list(ui, catalog, workflow, state, phase, &mut self.show_outside_plan),
-                        |ui| details(ui, catalog, workflow, state));
+                    let stage_link = stage_list(ui, catalog, workflow, state, phase, &mut self.show_outside_plan);
+                    ui.add_space(8.0);
+                    let detail_link = details(ui, catalog, workflow, state);
                     destination = detail_link.or(stage_link).or(destination.take());
                 });
             });
@@ -126,8 +134,8 @@ fn pane<R>(ui: &mut Ui, fill: Color32, body: impl FnOnce(&mut Ui) -> R) -> R {
     Frame::new()
         .fill(fill)
         .stroke(Stroke::new(1.0, RULE))
-        .corner_radius(7.0)
-        .inner_margin(Margin::symmetric(15, 12))
+        .corner_radius(2.0)
+        .inner_margin(Margin::symmetric(10, 7))
         .show(ui, |ui| {
             ui.set_min_width(ui.available_width());
             body(ui)
@@ -158,7 +166,7 @@ fn headline(
                     .as_deref()
                     .map_or_else(|| "Stage unrecorded".to_owned(), label),
             )
-            .size(29.0)
+            .size(21.0)
             .strong(),
         );
         ui.horizontal_wrapped(|ui| {
@@ -326,6 +334,11 @@ fn phase_strip(ui: &mut Ui, state: &WorkflowState, selected: Phase, choice: &mut
                 *choice = Some(phase);
             }
             ui.label(RichText::new(status).size(12.0).color(tint));
+            if phase == Phase::Construction {
+                let count = state.units.len();
+                let noun = if count == 1 { "unit" } else { "units" };
+                ui.small(format!("{count} recorded {noun}"));
+            }
             let (rect, _) =
                 ui.allocate_exact_size(egui::vec2(ui.available_width(), 2.0), egui::Sense::hover());
             ui.painter().rect_filled(
@@ -357,28 +370,70 @@ fn stage_list(
         );
         ui.checkbox(show_outside_plan, "Show stages outside the plan")
             .with_pointer();
-        let mut found = false;
         let mut selected = None;
-        for stage in state.stages.iter().filter(|stage| {
-            stage.phase == phase && (*show_outside_plan || stage.state != StageState::OutsidePlan)
-        }) {
-            found = true;
-            ui.separator();
-            ui.horizontal_wrapped(|ui| {
-                ui.label(RichText::new(label(&stage.id)).strong());
-                status(ui, stage.state);
-                if state.current_stage.as_deref() == Some(&stage.id) && !state.is_complete() {
-                    ui.label(RichText::new("Current").size(12.0).color(ACCENT));
+        let stages: Vec<_> = state
+            .stages
+            .iter()
+            .filter(|stage| {
+                stage.phase == phase
+                    && (*show_outside_plan || stage.state != StageState::OutsidePlan)
+            })
+            .collect();
+        if stages.is_empty() {
+            ui.weak("No stages in the recorded plan for this phase.");
+            return None;
+        }
+        TableBuilder::new(ui)
+            .striped(true)
+            .vscroll(false)
+            .column(Column::remainder().clip(true))
+            .column(Column::exact(125.0))
+            .column(Column::exact(100.0))
+            .column(Column::exact(120.0))
+            .header(24.0, |mut row| {
+                for title in ["Stage", "Status", "Approval", "Record"] {
+                    row.col(|ui| table_header(ui, title));
                 }
-                let docs: Vec<_> = workflow.stage_documents(catalog, &stage.id).collect();
-                if let Some(path) = document_menu(ui, "Artifacts", &docs) {
-                    selected = Some(path);
+            })
+            .body(|mut body| {
+                for stage in stages {
+                    body.row(26.0, |mut row| {
+                        let current = state.current_stage.as_deref() == Some(&stage.id);
+                        row.set_selected(current);
+                        row.col(|ui| {
+                            ui.add(
+                                egui::Label::new(RichText::new(&stage.id).monospace()).truncate(),
+                            )
+                            .on_hover_text(label(&stage.id));
+                        });
+                        row.col(|ui| status(ui, stage.state));
+                        row.col(|ui| {
+                            if !state.is_complete()
+                                && (stage.state == StageState::AwaitingApproval
+                                    || (current && state.has_named_pending_stage()))
+                            {
+                                ui.colored_label(AMBER, "Pending");
+                            } else {
+                                ui.weak("—");
+                            }
+                        });
+                        row.col(|ui| {
+                            let docs: Vec<_> =
+                                workflow.stage_documents(catalog, &stage.id).collect();
+                            if docs.is_empty() {
+                                if let Some(path) = &workflow.state_document
+                                    && ui.small_button("State record").with_pointer().clicked()
+                                {
+                                    selected = Some(path.clone());
+                                }
+                            } else {
+                                selected =
+                                    document_menu(ui, "Artifacts", &docs).or(selected.take());
+                            }
+                        });
+                    });
                 }
             });
-        }
-        if !found {
-            ui.weak("No stages in the recorded plan for this phase.");
-        }
         selected
     })
 }
@@ -403,7 +458,11 @@ fn details(
     pane(ui, CHROME, |ui| {
         let mut selected = None;
         if !state.units.is_empty() {
-            ui.label(RichText::new("Work units").size(17.0).strong());
+            ui.label(
+                RichText::new(format!("Work units ({})", state.units.len()))
+                    .size(17.0)
+                    .strong(),
+            );
             for unit in &state.units {
                 egui::CollapsingHeader::new(RichText::new(&unit.id).monospace().strong())
                     .id_salt((&workflow.root, &unit.id))
@@ -640,17 +699,34 @@ pub fn show_guide(context: &egui::Context) {
         .show(context, |ui| {
             ScrollArea::vertical().id_salt("guide").show(ui, |ui| {
                 Frame::new()
-                    .inner_margin(Margin::symmetric(26, 20))
+                    .inner_margin(Margin::symmetric(18, 12))
                     .show(ui, |ui| {
-                        ui.set_max_width(760.0);
-                        ui.label(RichText::new("AI-DLC guide").size(28.0).strong());
-                        for (title, description, url) in sections {
-                            ui.add_space(13.0);
-                            ui.separator();
-                            ui.label(RichText::new(title).size(17.0).strong());
-                            ui.label(description);
-                            ui.hyperlink_to("AWS workflow documentation", format!("{DOCS}{url}"));
-                        }
+                        ui.label(RichText::new("AI-DLC guide").size(22.0).strong());
+                        ui.add_space(8.0);
+                        let topic_width = (ui.available_width() * 0.24).min(220.0);
+                        let description_width =
+                            (ui.available_width() - topic_width - 120.0).min(720.0);
+                        egui::Grid::new("guide_topics")
+                            .striped(true)
+                            .spacing([10.0, 9.0])
+                            .show(ui, |ui| {
+                                for title in ["Topic", "Reader reference", "Documentation"] {
+                                    table_header(ui, title);
+                                }
+                                ui.end_row();
+                                for (title, description, url) in sections {
+                                    ui.vertical(|ui| {
+                                        ui.set_width(topic_width);
+                                        ui.strong(title);
+                                    });
+                                    ui.vertical(|ui| {
+                                        ui.set_width(description_width);
+                                        ui.label(description);
+                                    });
+                                    ui.hyperlink_to("AWS guide", format!("{DOCS}{url}"));
+                                    ui.end_row();
+                                }
+                            });
                     });
             });
         });

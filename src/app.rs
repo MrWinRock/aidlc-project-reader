@@ -184,7 +184,7 @@ impl ReaderApp {
             .frame(
                 Frame::new()
                     .fill(CHROME)
-                    .inner_margin(Margin::symmetric(18, 13)),
+                    .inner_margin(Margin::symmetric(16, 8)),
             )
             .show(context, |ui| {
                 ui.horizontal(|ui| {
@@ -343,8 +343,8 @@ impl ReaderApp {
         let width = context.content_rect().width();
         let mut chosen = None;
         egui::SidePanel::left("artifacts")
-            .default_width(285.0)
-            .width_range(220.0..=(width * 0.46).max(220.0))
+            .default_width(420.0)
+            .width_range(270.0..=(width * 0.55).max(270.0))
             .resizable(true)
             .frame(Frame::new().fill(CHROME).inner_margin(14.0))
             .show(context, |ui| {
@@ -367,16 +367,10 @@ impl ReaderApp {
                 );
                 ui.add_space(10.0);
                 ui.separator();
-                let height = ui.available_height();
-                egui::ScrollArea::vertical()
-                    .id_salt(self.settings.current)
-                    .max_height(height)
-                    .show(ui, |ui| {
-                        ui.push_id(self.settings.folders.get(self.settings.current), |ui| {
-                            chosen = browse(ui, catalog, &self.filter, active)
-                                .map(|doc| doc.path.clone());
-                        });
-                    });
+                ui.push_id(catalog.root(), |ui| {
+                    chosen = browse(ui, catalog, &self.workflows, &self.filter, active)
+                        .map(|doc| doc.path.clone());
+                });
             });
         if let Some(path) = chosen {
             self.select_document(&path);
@@ -490,10 +484,8 @@ impl ReaderApp {
             }
         }
     }
-}
 
-impl eframe::App for ReaderApp {
-    fn update(&mut self, context: &egui::Context, _frame: &mut eframe::Frame) {
+    fn show(&mut self, context: &egui::Context) {
         self.toolbar(context);
         match (&self.catalog, &self.tab) {
             (Some(catalog), ProjectTab::Workflow) => {
@@ -516,6 +508,12 @@ impl eframe::App for ReaderApp {
                 self.reading_pane(context);
             }
         }
+    }
+}
+
+impl eframe::App for ReaderApp {
+    fn update(&mut self, context: &egui::Context, _frame: &mut eframe::Frame) {
+        self.show(context);
     }
 
     fn save(&mut self, storage: &mut dyn eframe::Storage) {
@@ -616,15 +614,15 @@ fn style(context: &egui::Context) {
     context.style_mut(|style| {
         style
             .text_styles
-            .insert(TextStyle::Body, FontId::proportional(15.0));
+            .insert(TextStyle::Body, FontId::proportional(14.0));
         style
             .text_styles
             .insert(TextStyle::Button, FontId::proportional(14.0));
         style
             .text_styles
             .insert(TextStyle::Heading, FontId::proportional(26.0));
-        style.spacing.item_spacing = egui::vec2(8.0, 6.0);
-        style.spacing.button_padding = egui::vec2(10.0, 5.0);
+        style.spacing.item_spacing = egui::vec2(7.0, 4.0);
+        style.spacing.button_padding = egui::vec2(8.0, 3.0);
     });
 }
 
@@ -633,12 +631,56 @@ mod tests {
     use super::*;
 
     #[test]
+    fn project_tables_render_at_minimum_and_default_widths() {
+        let project = tempfile::tempdir().unwrap();
+        let records = project.path().join("aidlc-docs");
+        std::fs::create_dir(&records).unwrap();
+        std::fs::write(records.join("aidlc-state.md"), "## Stage Progress\n### CONSTRUCTION PHASE\n- [?] code-generation — EXECUTE\n## Current Status\n- **Lifecycle Phase**: CONSTRUCTION\n- **Current Stage**: code-generation\n- **Status**: Awaiting Approval\n").unwrap();
+        std::fs::write(records.join("audit.md"), "## Approval\n**Timestamp**: 2024-06-01T13:00:00Z\n**Event**: GATE_APPROVED\n**Git Name**: Reviewer\n").unwrap();
+        let mut app = ReaderApp::default();
+        app.add_project(project.path()).unwrap();
+        app.activity = Some(Activity::load(app.catalog.as_ref().unwrap()));
+
+        for width in [680.0, 1120.0] {
+            let context = egui::Context::default();
+            style(&context);
+            for (tab, expected) in [
+                (ProjectTab::Workflow, "APPROVAL"),
+                (ProjectTab::Activity, "TIME (UTC)"),
+                (ProjectTab::Artifacts, "PATH"),
+                (ProjectTab::Guide, "DOCUMENTATION"),
+            ] {
+                app.tab = tab;
+                let mut text = String::new();
+                for _ in 0..2 {
+                    let input = egui::RawInput {
+                        screen_rect: Some(egui::Rect::from_min_size(
+                            egui::Pos2::ZERO,
+                            egui::vec2(width, 780.0),
+                        )),
+                        ..Default::default()
+                    };
+                    let output = context.run(input, |ctx| app.show(ctx));
+                    text.clear();
+                    for shape in output.shapes {
+                        collect_text(&shape.shape, &mut text);
+                    }
+                }
+                assert!(
+                    text.contains(expected),
+                    "Missing {expected} at {width}: {text}"
+                );
+            }
+        }
+    }
+
+    #[test]
     fn bundled_fonts_cover_thai_in_reading_and_source_views() {
         let context = egui::Context::default();
         style(&context);
         let _ = context.run(egui::RawInput::default(), |context| {
             context.fonts_mut(|fonts| {
-                assert!(fonts.has_glyphs(&FontId::proportional(15.0), "โครงการ"));
+                assert!(fonts.has_glyphs(&FontId::proportional(14.0), "โครงการ"));
                 assert!(fonts.has_glyphs(&FontId::monospace(15.0), "ข้อกำหนด"));
             });
         });

@@ -1,9 +1,11 @@
-use std::{collections::BTreeMap, hash::Hash, path::Path};
+use std::path::Path;
 
 use aidlc_project_reader::catalog::{Catalog, Document};
 use eframe::egui::{self, RichText, Ui};
 
-use crate::theme::ClickableResponse;
+use crate::theme::{ClickableResponse, table_header};
+use aidlc_project_reader::workflow::Workflow;
+use egui_extras::{Column, TableBuilder};
 
 pub fn document_title(document: &Document) -> String {
     let stem = document
@@ -36,117 +38,99 @@ pub fn artifact_path(path: &Path) -> String {
 pub fn browse<'a>(
     ui: &mut Ui,
     catalog: &'a Catalog,
+    workflows: &[Workflow],
     query: &str,
     selected: Option<&Path>,
 ) -> Option<&'a Document> {
-    let mut chosen = None;
-    if !query.trim().is_empty() {
-        let query = normalize_filter(query);
-        let mut matches = 0;
-        for document in catalog
-            .documents()
-            .filter(|document| matches_filter(document, &query))
-        {
-            matches += 1;
-            document_button(ui, document, selected, &mut chosen);
-            ui.label(
-                RichText::new(artifact_path(
-                    document.path.parent().unwrap_or(Path::new("")),
-                ))
-                .small()
-                .weak(),
-            );
-            ui.add_space(4.0);
-        }
-        if matches == 0 {
-            ui.weak("No artifacts match your filter.");
-        }
-        return chosen;
-    }
-
-    for space in &catalog.spaces {
-        let title = if space.active {
-            format!("{}  ·  active space", space.name)
+    let query = normalize_filter(query);
+    let docs: Vec<_> = catalog
+        .documents()
+        .filter(|doc| query.is_empty() || matches_filter(doc, &query))
+        .collect();
+    if docs.is_empty() {
+        ui.weak(if query.is_empty() {
+            "No readable artifacts yet."
         } else {
-            space.name.clone()
-        };
-        let space_depth = space.path.components().count();
-        let space_selected = selected.is_some_and(|path| path.starts_with(&space.path));
-        group(
-            ui,
-            &space.path,
-            &title,
-            space.active || space_selected,
-            |ui| {
-                for intent in &space.intents {
-                    let title = match (intent.active, intent.status.as_deref()) {
-                        (true, Some(status)) => format!("{}  ·  {} · active", intent.name, status),
-                        (true, None) => format!("{}  ·  active intent", intent.name),
-                        (false, Some(status)) => format!("{}  ·  {}", intent.name, status),
-                        (false, None) => intent.name.clone(),
-                    };
-                    let path = space.path.join("intents").join(&intent.id);
-                    let intent_selected =
-                        selected.is_some_and(|selected| selected.starts_with(&path));
-                    group(ui, &path, &title, intent.active || intent_selected, |ui| {
-                        if intent.documents.is_empty() {
-                            ui.weak("This intent has no artifacts yet.");
-                        }
-                        tree(
-                            ui,
-                            &intent.documents.iter().collect::<Vec<_>>(),
-                            space_depth + 2,
-                            selected,
-                            &mut chosen,
-                        );
-                    });
-                }
-                for (name, folder, documents) in [
-                    ("Memory", "memory", &space.memory),
-                    ("Code knowledge", "codekb", &space.code_knowledge),
-                    ("Space audit", "audit", &space.audit),
-                ] {
-                    if !documents.is_empty() {
-                        let path = space.path.join(folder);
-                        let selected_here =
-                            selected.is_some_and(|selected| selected.starts_with(&path));
-                        group(ui, &path, name, selected_here, |ui| {
-                            tree(
-                                ui,
-                                &documents.iter().collect::<Vec<_>>(),
-                                space_depth + 1,
-                                selected,
-                                &mut chosen,
-                            );
-                        });
+            "No artifacts match your filter."
+        });
+        return None;
+    }
+    let mut chosen = None;
+    TableBuilder::new(ui)
+        .striped(true)
+        .sense(egui::Sense::click())
+        .column(Column::remainder().clip(true))
+        .column(Column::exact(42.0))
+        .column(Column::initial(90.0).clip(true).resizable(true))
+        .header(24.0, |mut row| {
+            for title in ["Path", "Type", "Stage"] {
+                row.col(|ui| table_header(ui, title));
+            }
+        })
+        .body(|body| {
+            body.rows(41.0, docs.len(), |mut row| {
+                let doc = docs[row.index()];
+                row.set_selected(selected == Some(doc.path.as_path()));
+                row.col(|ui| {
+                    let path = artifact_path(&doc.path);
+                    let name = doc.path.file_name().unwrap_or_default().to_string_lossy();
+                    // Keep the distinguishing filename visible even in the narrow inspector.
+                    if ui
+                        .add(
+                            egui::Button::selectable(
+                                selected == Some(doc.path.as_path()),
+                                RichText::new(name).monospace(),
+                            )
+                            .truncate(),
+                        )
+                        .with_pointer()
+                        .on_hover_text(&path)
+                        .clicked()
+                    {
+                        chosen = Some(doc);
                     }
+                    let parent = doc.path.parent().unwrap_or(Path::new(""));
+                    ui.add(
+                        egui::Label::new(
+                            RichText::new(parent.to_string_lossy())
+                                .monospace()
+                                .size(10.0)
+                                .weak(),
+                        )
+                        .truncate(),
+                    )
+                    .on_hover_text(path);
+                });
+                row.col(|ui| {
+                    ui.monospace(
+                        doc.path
+                            .extension()
+                            .unwrap_or_default()
+                            .to_string_lossy()
+                            .to_uppercase(),
+                    );
+                });
+                row.col(|ui| {
+                    let stage = workflows.iter().find_map(|workflow| {
+                        let parent = doc.path.strip_prefix(&workflow.root).ok()?.parent()?;
+                        workflow.state.as_ref()?.stages.iter().find(|stage| {
+                            parent
+                                .components()
+                                .any(|part| part.as_os_str() == stage.id.as_str())
+                        })
+                    });
+                    ui.add(egui::Label::new(stage.map_or("—", |s| s.id.as_str())).truncate());
+                });
+                if row
+                    .response()
+                    .with_pointer()
+                    .on_hover_text(artifact_path(&doc.path))
+                    .clicked()
+                {
+                    chosen = Some(doc);
                 }
-                if space.intents.is_empty() {
-                    ui.weak("No workflow intents yet.");
-                }
-            },
-        );
-    }
-    if !catalog.legacy.is_empty() {
-        group(
-            ui,
-            "legacy",
-            "Legacy artifacts",
-            catalog.spaces.is_empty(),
-            |ui| {
-                tree(
-                    ui,
-                    &catalog.legacy.iter().collect::<Vec<_>>(),
-                    1,
-                    selected,
-                    &mut chosen,
-                );
-            },
-        );
-    }
-    if catalog.documents().next().is_none() {
-        ui.weak("No readable artifacts yet.");
-    }
+            })
+        });
     chosen
 }
 
@@ -160,83 +144,6 @@ fn normalize_filter(text: &str) -> String {
 fn matches_filter(document: &Document, query: &str) -> bool {
     normalize_filter(&document.path.to_string_lossy()).contains(query)
         || document_title(document).to_lowercase().contains(query)
-}
-
-fn tree<'a>(
-    ui: &mut Ui,
-    documents: &[&'a Document],
-    depth: usize,
-    selected: Option<&Path>,
-    chosen: &mut Option<&'a Document>,
-) {
-    let mut folders: BTreeMap<_, Vec<_>> = BTreeMap::new();
-    for document in documents {
-        let mut parts = document.path.components().skip(depth);
-        if let Some(folder) = parts.next()
-            && parts.next().is_some()
-        {
-            folders
-                .entry(folder.as_os_str())
-                .or_default()
-                .push(*document);
-        } else {
-            document_button(ui, document, selected, chosen);
-        }
-    }
-
-    let mut folders: Vec<_> = folders.into_iter().collect();
-    folders.sort_by_key(|(name, _)| match name.to_str().unwrap_or_default() {
-        "initialization" => 0,
-        "ideation" => 1,
-        "inception" => 2,
-        "construction" => 3,
-        "operation" | "operations" => 4,
-        "verification" => 5,
-        "audit" => 6,
-        _ => 7,
-    });
-    for (name, files) in folders {
-        let path: std::path::PathBuf = files[0].path.components().take(depth + 1).collect();
-        let selected_here = selected.is_some_and(|selected| selected.starts_with(&path));
-        group(
-            ui,
-            &path,
-            &heading(&name.to_string_lossy()),
-            selected_here,
-            |ui| {
-                tree(ui, &files, depth + 1, selected, chosen);
-            },
-        );
-    }
-}
-
-fn group(ui: &mut Ui, id: impl Hash, title: &str, open: bool, body: impl FnOnce(&mut Ui)) {
-    egui::CollapsingHeader::new(RichText::new(title).strong())
-        .id_salt(id)
-        .default_open(open)
-        .show(ui, body)
-        .header_response
-        .with_pointer();
-}
-
-fn document_button<'a>(
-    ui: &mut Ui,
-    document: &'a Document,
-    selected: Option<&Path>,
-    chosen: &mut Option<&'a Document>,
-) {
-    let active = selected == Some(&document.path);
-    let title = document_title(document);
-    let response = ui
-        .add_sized(
-            [ui.available_width(), 25.0],
-            egui::Button::selectable(active, (title, egui::Atom::grow())).truncate(),
-        )
-        .with_pointer()
-        .on_hover_text(artifact_path(&document.path));
-    if response.clicked() {
-        *chosen = Some(document);
-    }
 }
 
 fn heading(name: &str) -> String {

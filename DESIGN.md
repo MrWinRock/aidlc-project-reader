@@ -2,30 +2,30 @@
 name: AI-DLC Project Reader
 description: A native desktop reader for recorded AI-DLC workflows and their evidence
 colors:
-  accent: "#cebaff"
+  accent: "#75dbd0"
   amber: "#ffcd8b"
   green: "#8dddb7"
   red: "#ffa4b3"
-  canvas: "#18181c"
-  chrome: "#212127"
-  panel: "#282831"
+  canvas: "#12171d"
+  chrome: "#191f27"
+  panel: "#202831"
   ink: "#efedf5"
   strong-ink: "#ffffff"
-  muted: "#bbb7ca"
-  rule: "#45434e"
-  control-border: "#817690"
-  hover: "#363041"
-  selection: "#453660"
+  muted: "#adbac6"
+  rule: "#394652"
+  control-border: "#526472"
+  hover: "#293b43"
+  selection: "#234c4e"
 typography:
   display:
     fontFamily: "Inter, Ubuntu Light, Noto Sans Thai"
-    fontSize: "32px"
+    fontSize: "22px"
   workflow-title:
     fontFamily: "Inter, Ubuntu Light, Noto Sans Thai"
-    fontSize: "28px"
+    fontSize: "22px"
   headline:
     fontFamily: "Inter, Ubuntu Light, Noto Sans Thai"
-    fontSize: "29px"
+    fontSize: "21px"
   heading:
     fontFamily: "Inter, Ubuntu Light, Noto Sans Thai"
     fontSize: "26px"
@@ -34,7 +34,7 @@ typography:
     fontSize: "17px"
   body:
     fontFamily: "Inter, Ubuntu Light, Noto Sans Thai"
-    fontSize: "15px"
+    fontSize: "14px"
   control:
     fontFamily: "Inter, Ubuntu Light, Noto Sans Thai"
     fontSize: "14px"
@@ -47,22 +47,21 @@ typography:
 rounded:
   control: "2px"
   control-hover: "3px"
-  metric: "5px"
   popup: "6px"
-  pane: "7px"
+  pane: "2px"
 spacing:
-  item-x: "8px"
-  item-y: "6px"
+  item-x: "7px"
+  item-y: "4px"
   stack-gap: "10px"
-  control-inset-x: "10px"
-  control-inset-y: "5px"
+  control-inset-x: "8px"
+  control-inset-y: "3px"
 components:
   button:
     backgroundColor: "{colors.panel}"
     textColor: "{colors.ink}"
     typography: "{typography.control}"
     rounded: "{rounded.control}"
-    padding: "5px 10px"
+    padding: "3px 8px"
   button-hover:
     backgroundColor: "{colors.hover}"
     rounded: "{rounded.control-hover}"
@@ -86,15 +85,11 @@ components:
   stage-pane:
     backgroundColor: "{colors.panel}"
     rounded: "{rounded.pane}"
-    padding: "12px 15px"
+    padding: "7px 10px"
   record-pane:
     backgroundColor: "{colors.chrome}"
     rounded: "{rounded.pane}"
-    padding: "12px 15px"
-  activity-metric:
-    backgroundColor: "{colors.panel}"
-    rounded: "{rounded.metric}"
-    padding: "8px 13px"
+    padding: "7px 10px"
 ---
 
 # Design System: AI-DLC Project Reader
@@ -108,14 +103,14 @@ Engineering revision sheets give the reader its graphite work surface, compact t
 **Key Characteristics:**
 
 - Graphite surfaces and thin rules define groups of records.
-- Lavender marks interaction, selection, and current workflow state.
+- Teal marks interaction, selection, and current workflow state.
 - Monospaced identifiers and UTC timestamps distinguish recorded values from surrounding prose.
 
 ## Colors
 
 ### Primary
 
-- **Lavender** marks interactive emphasis, links, current workflow state, and the current phase rule. Widget hover and active or focused strokes use the same accent.
+- **Teal** marks interactive emphasis, links, current workflow state, and the current phase rule. Widget hover and active or focused strokes use the same accent.
 
 ### Secondary
 
@@ -125,7 +120,7 @@ Engineering revision sheets give the reader its graphite work surface, compact t
 
 ### Neutral
 
-- **Canvas, chrome, and panel** form three graphite surface tones. Chrome anchors the toolbar and record panes. Panel lifts the current-stage pane and compact activity metrics.
+- **Canvas, chrome, and panel** form three graphite surface tones. Chrome anchors the toolbar and record panes. Panel lifts the current-stage pane.
 - **Ink, strong ink, and muted** distinguish body text, emphasized text, and metadata or unknown states.
 - **Rule and control border** distinguish separators from interactive outlines. **Hover and selection** mark pointer feedback, keyboard focus, and persistent selection.
 
@@ -133,15 +128,15 @@ Engineering revision sheets give the reader its graphite work surface, compact t
 
 The reader bundles Inter Regular for proportional text, with egui’s Ubuntu Light as a fallback. Hack renders monospaced text. Both font families include bundled Noto Sans Thai as a fallback. Egui's strong text treatment uses a stronger foreground color with the existing font face.
 
-- **Display** uses 32 points for Activity's project name. Workflow uses 28 points for its project name and 29 points for the recorded stage. Standard egui headings use 26 points.
-- **Sections and controls** use 17 points for Workflow section headings, 15 points for body text, 14 points for standard controls, and 12 points for workflow state labels. Activity uses 23 points for the timeline heading and 22 points for metric values.
+- **Display** uses 22 points for the Workflow and Activity titles and 21 points for the recorded stage. Standard egui headings use 26 points.
+- **Sections and controls** use 17 points for Workflow section headings, 14 points for body text, 14 points for standard controls, and 12 points for workflow state labels. Activity uses 23 points for the timeline heading.
 - **Recorded values** use Hack for unit IDs, paths, commit hashes, profile and registry values, and UTC timestamps. Activity timestamps use 12 points.
 
 ## Layout
 
-Dimensions are egui logical points. The token schema expresses them as px. The project toolbar uses 18-point horizontal and 13-point vertical insets. Tabs use 18 by 7 points. The Workflow body uses 26 by 20 points, and Activity uses 30 by 22 points. Shared item spacing is 8 points horizontally and 6 vertically.
+Dimensions are egui logical points. The token schema expresses them as px. The project toolbar uses 16-point horizontal and 8-point vertical insets. Tabs use 18 by 7 points. The Workflow body uses 18 by 12 points, as does Activity. Shared item spacing is 7 points horizontally and 4 vertically.
 
-At 860 points of available Workflow content width, paired panes use a 63% to 37% split after subtracting the item gap. Below 860 points, they stack with a 10-point gap in reading order. The five-phase selector retains its equal-width columns. Record rows and their contextual actions wrap within their pane.
+At 860 points of available Workflow content width, paired panes use a 63% to 37% split after subtracting the item gap. Below 860 points, they stack with a 10-point gap in reading order. The five-phase selector retains its equal-width columns. Full-width stage and activity tables align record actions in a dedicated column. The artifact index uses a resizable split with the document preview.
 
 ## Elevation & Depth
 
@@ -149,17 +144,17 @@ Working panes are flat. Graphite fill steps and thin rules define the toolbar, r
 
 ## Shapes
 
-Workflow panes have a 7-point corner radius, a 1-point rule, and 15-by-12-point insets. Activity metrics use a 5-point radius. Standard egui controls have 2-point corners at rest or when active and 3-point corners on hover. The lifecycle strip uses a straight 2-point rule beneath each phase.
+Workflow panes have a 2-point corner radius, a 1-point rule, and 10-by-7-point insets. Standard egui controls have 2-point corners at rest or when active and 3-point corners on hover. The lifecycle strip uses a straight 2-point rule beneath each phase.
 
 ## Components
 
 ### Controls and search fields
 
-Standard buttons use a panel fill, a control-colored border, and 10-by-5-point insets. Hover uses the violet hover fill, a lavender outline, and a hand cursor. Search and source text retain their I-beam cursor. Pressed and keyboard-focused controls use the selection fill and accent border. Search fields use the canvas fill, muted hints, and an accent focus stroke. Native combo boxes select projects and intents. The selected project and intent labels can truncate within their controls.
+Standard buttons use a panel fill, a control-colored border, and 8-by-3-point insets. Hover uses the blue-gray hover fill, a teal outline, and a hand cursor. Search and source text retain their I-beam cursor. Pressed and keyboard-focused controls use the selection fill and accent border. Search fields use the canvas fill, muted hints, and an accent focus stroke. Native combo boxes select projects and intents. The selected project and intent labels can truncate within their controls.
 
 ### Project tabs and lifecycle
 
-Selectable project tabs use the selection fill. The lifecycle consists of five equal columns, each with a 27-point selectable button, a written state, and a rule. The filled button identifies the phase being inspected. The lavender rule identifies the recorded current phase even when a different phase is selected.
+Selectable project tabs use the selection fill. The lifecycle consists of five equal columns, each with a 27-point selectable button, a written state, and a rule. The filled button identifies the phase being inspected. The teal rule identifies the recorded current phase even when a different phase is selected.
 
 ### Ruled records and evidence
 

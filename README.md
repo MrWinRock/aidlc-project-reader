@@ -10,9 +10,9 @@ Get a prebuilt archive from [GitHub Releases](https://github.com/MrWinRock/aidlc
 
 1. Open **AI-DLC Project Reader** and choose **Add project**.
 2. Select the project or workspace folder that contains `aidlc`, `dlc`, or `aidlc-docs`.
-3. Open **Workflow** to see the current stage, pending approvals, phase status, and work units. Select a phase for its stage list or open a supporting record from the stage, approval, or evidence panel.
-4. Use **Activity** for the timeline of AI-DLC events and Git commits. Filter by contributor, action, or text.
-5. Use **Artifacts** to browse by space, intent, phase, or stage. Open a document to read formatted Markdown, JSON, or plain text. Choose **Source** for the original Markdown or JSON. **AI-DLC Guide** explains how these features fit together and links to the upstream documentation.
+3. On startup, the reader reopens your last-selected project in **Workflow**. Use the stage table to see the current stage, pending approvals, phase status, and work units. Select a phase for its stage list or open a supporting record from the stage, approval, or evidence panel.
+4. Use **Activity** for the filterable event table of AI-DLC events and Git commits. Filter by contributor, action, or text.
+5. Use **Artifacts** to filter project-relative paths and inspect file types and recorded stages in a table beside the preview. Open a document to read formatted Markdown, JSON, or plain text. Choose **Source** for the original Markdown or JSON. **AI-DLC Guide** explains how these features fit together and links to the upstream documentation.
 
 For Team DLC projects, the reader discovers `dlc/intents`, follows `dlc/.local/active-intent`, and reads workflow progress from `state.json` and construction `unit.json` records. Activity includes the intent audit tables, and Artifacts includes verification logs. Both layouts can coexist in one project.
 

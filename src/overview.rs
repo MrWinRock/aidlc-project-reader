@@ -6,7 +6,9 @@ use aidlc_project_reader::{
 };
 use eframe::egui::{self, Frame, Margin, RichText, ScrollArea, Ui};
 
-use crate::theme::{ACCENT, AMBER, CANVAS, ClickableResponse, PANEL};
+use crate::theme::{ACCENT, AMBER, CANVAS, ClickableResponse, table_header};
+
+use egui_extras::{Column, TableBuilder};
 
 const PAGE_SIZE: usize = 45;
 
@@ -35,9 +37,13 @@ impl Overview {
                     .id_salt(catalog.root())
                     .show(ui, |ui| {
                         Frame::new()
-                            .inner_margin(Margin::symmetric(30, 22))
+                            .inner_margin(Margin::symmetric(18, 12))
                             .show(ui, |ui| {
-                                ui.label(RichText::new(name).size(32.0).strong());
+                                ui.label(
+                                    RichText::new(format!("{name} / Activity"))
+                                        .size(22.0)
+                                        .strong(),
+                                );
                                 ui.add_space(6.0);
                                 let intents = catalog
                                     .spaces
@@ -105,7 +111,7 @@ impl Overview {
                                 if intents > 0 {
                                     ui.add_space(10.0);
                                     egui::CollapsingHeader::new("Workflow status")
-                                        .default_open(true)
+                                        .default_open(false)
                                         .show(ui, |ui| {
                                             for space in &catalog.spaces {
                                                 for intent in &space.intents {
@@ -143,7 +149,7 @@ impl Overview {
                                 }
 
                                 ui.add_space(18.0);
-                                ui.label(RichText::new("Activity timeline").size(23.0).strong());
+                                ui.label(RichText::new("Event log").size(23.0).strong());
                                 ui.add_space(3.0);
                                 self.filters(ui, &people);
                                 ui.separator();
@@ -162,22 +168,9 @@ impl Overview {
                                     });
                                 } else {
                                     let limit = PAGE_SIZE.saturating_mul(self.page + 1);
-                                    let mut day = None;
-                                    for entry in matches.iter().take(limit) {
-                                        let date = entry.date.date_naive();
-                                        if day != Some(date) {
-                                            ui.add_space(8.0);
-                                            ui.label(
-                                                RichText::new(date.format("%d %B %Y").to_string())
-                                                    .color(ACCENT)
-                                                    .strong(),
-                                            );
-                                            day = Some(date);
-                                        }
-                                        if let Some(path) = timeline_row(ui, entry) {
-                                            selected = Some(path);
-                                        }
-                                    }
+                                    selected =
+                                        event_table(ui, &matches[..limit.min(matches.len())])
+                                            .or(selected.take());
                                     if matches.len() > limit
                                         && ui
                                             .button(format!(
@@ -279,85 +272,98 @@ impl Overview {
 }
 
 fn metric(ui: &mut Ui, value: usize, label: &str) {
-    Frame::new()
-        .fill(PANEL)
-        .inner_margin(Margin::symmetric(13, 8))
-        .corner_radius(5.0)
-        .show(ui, |ui| {
-            ui.set_min_width(110.0);
-            ui.label(RichText::new(value.to_string()).size(22.0).strong());
-            ui.label(label);
-        });
+    ui.label(RichText::new(format!("{value} {label}")).monospace().weak());
 }
 
-fn timeline_row(ui: &mut Ui, entry: &Entry) -> Option<PathBuf> {
+fn event_table(ui: &mut Ui, entries: &[&Entry]) -> Option<PathBuf> {
     let mut selected = None;
-    Frame::new()
-        .inner_margin(Margin::symmetric(5, 6))
-        .show(ui, |ui| {
-            ui.horizontal_wrapped(|ui| {
-                ui.label(
-                    RichText::new(entry.date.format("%H:%M:%S UTC").to_string())
-                        .size(12.0)
-                        .monospace()
-                        .weak(),
-                );
-                let tint = if entry.source == Source::Git {
-                    AMBER
-                } else {
-                    ACCENT
-                };
-                ui.label(
-                    RichText::new(entry.source.label())
-                        .small()
-                        .strong()
-                        .color(tint),
-                );
-                ui.strong(&entry.title).on_hover_text(&entry.event);
-            });
-            ui.horizontal_wrapped(|ui| {
-                ui.label(entry.actor.as_deref().unwrap_or("Actor unrecorded"));
-                if let Some(committer) = &entry.committer
-                    && Some(committer) != entry.actor.as_ref()
-                {
-                    ui.weak(format!("committed by {committer}"));
-                }
-                for label in [&entry.space, &entry.intent, &entry.stage]
-                    .into_iter()
-                    .flatten()
-                {
-                    ui.weak(format!("· {label}"));
-                }
-                if let Some(commit) = &entry.commit {
-                    let short = commit.get(..9).unwrap_or(commit);
-                    if ui
-                        .small_button(RichText::new(short).monospace())
-                        .with_pointer()
-                        .on_hover_text("Copy full commit ID")
-                        .clicked()
-                    {
-                        ui.ctx().copy_text(commit.clone());
-                    }
-                }
-            });
-            if let Some(detail) = &entry.detail {
-                ui.weak(detail);
+    TableBuilder::new(ui)
+        .striped(true)
+        .vscroll(false)
+        .column(Column::exact(153.0))
+        .column(Column::initial(108.0).resizable(true).clip(true))
+        .column(Column::remainder().clip(true))
+        .column(Column::exact(58.0))
+        .column(Column::exact(105.0))
+        .header(24.0, |mut row| {
+            for title in ["Time (UTC)", "Actor", "Action", "Source", "Record"] {
+                row.col(|ui| table_header(ui, title));
             }
-            if entry.audit_path.is_some() {
-                ui.horizontal_wrapped(|ui| {
-                    if let Some(path) = &entry.artifact_path
-                        && ui.small_button("Open artifact").with_pointer().clicked()
-                    {
-                        selected = Some(path.clone());
-                    }
-                    if let Some(path) = &entry.audit_path
-                        && ui.small_button("Open audit log").with_pointer().clicked()
-                    {
-                        selected = Some(path.clone());
-                    }
+        })
+        .body(|mut body| {
+            for entry in entries {
+                body.row(25.0, |mut row| {
+                    row.col(|ui| {
+                        ui.label(
+                            RichText::new(entry.date.format("%Y-%m-%d %H:%M:%S").to_string())
+                                .monospace()
+                                .size(12.0),
+                        );
+                    });
+                    row.col(|ui| {
+                        let actor = entry.actor.as_deref().unwrap_or("Unrecorded");
+                        let attribution = entry.committer.as_ref().map_or_else(
+                            || actor.to_owned(),
+                            |c| format!("{actor}\nCommitted by {c}"),
+                        );
+                        ui.add(egui::Label::new(actor).truncate())
+                            .on_hover_text(attribution);
+                    });
+                    row.col(|ui| {
+                        ui.add(egui::Label::new(&entry.title).truncate())
+                            .on_hover_ui(|ui| {
+                                ui.strong(&entry.title);
+                                ui.monospace(&entry.event);
+                                for text in
+                                    [&entry.space, &entry.intent, &entry.stage, &entry.detail]
+                                        .into_iter()
+                                        .flatten()
+                                {
+                                    ui.label(text);
+                                }
+                            });
+                    });
+                    row.col(|ui| {
+                        ui.colored_label(
+                            if entry.source == Source::Git {
+                                AMBER
+                            } else {
+                                ACCENT
+                            },
+                            entry.source.label(),
+                        );
+                    });
+                    row.col(|ui| {
+                        ui.horizontal(|ui| {
+                            if let Some(commit) = &entry.commit
+                                && ui
+                                    .small_button(
+                                        RichText::new(commit.get(..9).unwrap_or(commit))
+                                            .monospace(),
+                                    )
+                                    .with_pointer()
+                                    .on_hover_text("Copy full commit ID")
+                                    .clicked()
+                            {
+                                ui.ctx().copy_text(commit.clone());
+                            }
+                            for (label, path) in
+                                [("File", &entry.artifact_path), ("Audit", &entry.audit_path)]
+                            {
+                                if let Some(path) = path
+                                    && ui
+                                        .small_button(label)
+                                        .with_pointer()
+                                        .on_hover_text(path.display().to_string())
+                                        .clicked()
+                                {
+                                    selected = Some(path.clone());
+                                }
+                            }
+                        });
+                    });
                 });
             }
         });
-    ui.separator();
     selected
 }
